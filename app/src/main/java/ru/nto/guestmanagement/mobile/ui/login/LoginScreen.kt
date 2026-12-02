@@ -49,10 +49,10 @@ fun LoginScreen(
     container: AppContainer,
     sessionExpired: Boolean, onLoggedIn: () -> Unit
 ) {
-    val viewModel = containerViewModel { LoginViewModel(container.httpClient, container.session) }
+    val viewModel = containerViewModel { LoginViewModel(container) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(sessionExpired) {
+    LaunchedEffect(Unit) {
         viewModel.checkSavedSession(sessionExpired, onLoggedIn)
     }
 
@@ -63,6 +63,8 @@ fun LoginScreen(
     ) {
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth().testTag(TestIds.AUTH_CODE),
+            enabled = !state.isLoading,
+            singleLine = true,
             value = state.codeInput,
             onValueChange = { code ->
                 viewModel.onCodeChange(code)
@@ -75,7 +77,7 @@ fun LoginScreen(
             },
             shape = RoundedCornerShape(16.dp)
         )
-        if (sessionExpired && state.error.isEmpty()) {
+        if (sessionExpired) {
             Spacer(Modifier.height(8.dp))
             Text(
                 modifier = Modifier.testTag(TestIds.AUTH_SESSION_EXPIRED),
@@ -100,11 +102,12 @@ fun LoginScreen(
         }
         Spacer(Modifier.height(16.dp))
         Button(
-            modifier = Modifier.height(40.dp).width(100.dp),
+            modifier = Modifier.height(40.dp).width(100.dp).testTag(TestIds.AUTH_SUBMIT),
             enabled = state.isCodeValid && !state.isLoading,
             onClick = {
                 viewModel.onLogInClick(onLoggedIn)
-            }
+            },
+
         ) {
             if (state.isLoading) {
                 CircularProgressIndicator(
@@ -114,7 +117,6 @@ fun LoginScreen(
             }
             else {
                 Text(stringResource(R.string.login_submit),
-                    modifier = Modifier.testTag(TestIds.AUTH_SUBMIT),
                     maxLines = 1,
                     softWrap = false)
             }
